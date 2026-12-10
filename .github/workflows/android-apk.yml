@@ -53,11 +53,11 @@ jobs:
       - name: Verify and collect APK
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V28.2-Native-Options-Test.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V28.2-Native-Options-Test.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V28.3-TV-Masks-Test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V28.3-TV-Masks-Test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Nostalgia-V28.2-Native-Options-Test
-          path: dist/Nostalgia-V28.2-Native-Options-Test.apk
+          name: Nostalgia-V28.3-TV-Masks-Test
+          path: dist/Nostalgia-V28.3-TV-Masks-Test.apk
           if-no-files-found: error
           retention-days: 30

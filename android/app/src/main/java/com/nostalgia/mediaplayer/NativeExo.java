@@ -47,7 +47,7 @@ final class NativeExo {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private PlayerView video;
-    private FrameLayout viewport;
+    private TvMaskLayout viewport;
     private ScrollView optionsPanel;
     private boolean picking, resumeAfterPick, active;
     private final Runnable ticker=new Runnable(){
@@ -133,9 +133,7 @@ final class NativeExo {
             current.setAudioAttributes(AudioAttributes.DEFAULT,true);
             current.setHandleAudioBecomingNoisy(true);
             // Room artwork, then native TextureView, then native options overlay.
-            viewport=new FrameLayout(activity){
-                @Override public boolean dispatchTouchEvent(MotionEvent event){return false;}
-            };
+            viewport=new TvMaskLayout(activity);
             viewport.setBackgroundColor(Color.BLACK);
             viewport.setClipChildren(true);viewport.setClipToPadding(true);
             viewport.setAlpha(0f);viewport.setFocusable(false);viewport.setClickable(false);viewport.setDescendantFocusability(FrameLayout.FOCUS_BLOCK_DESCENDANTS);
@@ -171,10 +169,12 @@ final class NativeExo {
             viewport.setAlpha(0f);return;
         }
         double sx=web.getWidth()/vw,sy=web.getHeight()/vh;
-        int x=Math.max(0,Math.min(web.getWidth(),(int)Math.round(d.optDouble("x",0)*sx)));
-        int y=Math.max(0,Math.min(web.getHeight(),(int)Math.round(d.optDouble("y",0)*sy)));
-        int w=Math.min(web.getWidth()-x,(int)Math.round(d.optDouble("width",0)*sx));
-        int h=Math.min(web.getHeight()-y,(int)Math.round(d.optDouble("height",0)*sy));
+        int x=(int)Math.round(d.optDouble("x",0)*sx);
+        int y=(int)Math.round(d.optDouble("y",0)*sy);
+        int w=(int)Math.round(d.optDouble("width",0)*sx);
+        int h=(int)Math.round(d.optDouble("height",0)*sy);
+        if(w>web.getWidth()*4||h>web.getHeight()*4||Math.abs((long)x)>web.getWidth()*4L||Math.abs((long)y)>web.getHeight()*4L){viewport.setAlpha(0f);return;}
+        viewport.setTvMask(d.optString("mask","rect"),(float)(Math.max(0,d.optDouble("radius",0))*sx),(float)(Math.max(0,d.optDouble("radius",0))*sy));
         if(w<8||h<8){viewport.setAlpha(0f);return;}
         FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)viewport.getLayoutParams();
         if(p.width!=w||p.height!=h||p.leftMargin!=x||p.topMargin!=y){
@@ -199,7 +199,7 @@ final class NativeExo {
         scroll.setElevation(dp(18));
         LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(9),dp(12),dp(12));
         scroll.addView(list,new ScrollView.LayoutParams(-1,-2));
-        TextView title=new TextView(activity);title.setText("Picture settings • V28.2");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
+        TextView title=new TextView(activity);title.setText("Picture settings • V28.3");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
         Button done=new Button(activity);done.setText("Done");done.setAllCaps(false);done.setOnClickListener(v->dismissOptions());list.addView(done,new LinearLayout.LayoutParams(-1,-2));
         addChoice(list,"Video aspect ratio","aspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("aspect","fit"));
         if(!flags.optBoolean("standard"))addChoice(list,"Room aspect ratio","roomAspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("roomAspect","fit"));
