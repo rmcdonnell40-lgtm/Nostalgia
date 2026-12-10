@@ -8,8 +8,9 @@ android {
         applicationId 'com.nostalgia.mediaplayer'
         minSdk 23
         targetSdk 34
-        versionCode 25
-        versionName '0.25-test'
+        versionCode 26
+        versionName '0.26-vlc-test'
+        applicationIdSuffix '.vlctest'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -28,4 +29,5 @@ def syncWeb = tasks.register('syncWeb', Sync) {
 tasks.named('preBuild').configure { dependsOn(syncWeb) }
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'org.videolan.android:libvlc-all:3.6.5'
 }

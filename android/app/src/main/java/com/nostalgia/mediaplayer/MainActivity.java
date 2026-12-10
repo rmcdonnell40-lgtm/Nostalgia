@@ -15,6 +15,7 @@ public class MainActivity extends Activity {
     private static final int PICK_MEDIA = 100;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
+    private NativeVlc nativeVlc;
     private FrameLayout root;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -77,6 +78,8 @@ public class MainActivity extends Activity {
             }
             @Override public void onHideCustomView() { hideCustom(); }
         });
+        nativeVlc = new NativeVlc(this, root, web);
+        nativeVlc.install();
         web.loadUrl("https://" + HOST + "/assets/index.html");
     }
 
@@ -101,6 +104,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (nativeVlc != null && nativeVlc.onActivityResult(request, result, data)) return;
         if (request == PICK_MEDIA && pendingFiles != null) {
             Uri[] chosen = WebChromeClient.FileChooserParams.parseResult(result, data);
             if (chosen != null) {
@@ -115,14 +119,16 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (customView != null) { hideCustom(); return; }
+        if (nativeVlc != null && nativeVlc.closeIfActive()) return;
         if (web.canGoBack()) { web.goBack(); return; }
         web.evaluateJavascript("(function(){var ids=['settings','mediaPanel','themes'];for(var i=0;i<ids.length;i++){var x=document.getElementById(ids[i]);if(x&&!x.hidden){x.hidden=true;return true;}}return false;})()", result -> {
             if (!"true".equals(result)) super.onBackPressed();
         });
     }
-    @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+    @Override protected void onPause() { super.onPause(); if (nativeVlc != null) nativeVlc.pause(); if (web != null) web.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }
     @Override protected void onDestroy() {
+        if (nativeVlc != null) nativeVlc.destroy();
         if (pendingFiles != null) { pendingFiles.onReceiveValue(null); pendingFiles = null; }
         if (web != null) { root.removeView(web); web.destroy(); }
         super.onDestroy();
