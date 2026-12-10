@@ -27,6 +27,9 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
+        // The HTML background remains opaque in ordinary web playback. In native mode
+        // a CSS cutout allows the hardware-accelerated TextureView behind it to show.
+        web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         immersive();

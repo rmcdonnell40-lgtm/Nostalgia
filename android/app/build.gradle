@@ -8,8 +8,8 @@ android {
         applicationId 'com.nostalgia.mediaplayer'
         minSdk 23
         targetSdk 34
-        versionCode 29
-        versionName '0.27.1-exo-test'
+        versionCode 30
+        versionName '0.28-rendering-test'
         applicationIdSuffix '.exotest'
     }
     compileOptions {

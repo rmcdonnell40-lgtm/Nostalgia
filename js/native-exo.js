@@ -1,4 +1,4 @@
-/* V27.1: keep native video visible beside the options drawer. */
+/* V28: native video underneath the transparent web compositor. */
 (()=>{
 'use strict';
 const bridge=window.NostalgiaExo;if(!bridge||typeof bridge.postMessage!=='function')return;
@@ -6,7 +6,8 @@ const $=id=>document.getElementById(id),scene=$('scene'),screen=$('screen'),v=$(
 if(!scene||!screen||!v)return;
 const send=(action,data={})=>{try{bridge.postMessage(JSON.stringify({action,...data}));}catch{}};
 let active=false,dragging=false,timer=0,lastRect='',name='';
-const settings=$('settings'),settingsHome=settings.parentNode,settingsNext=settings.nextSibling;
+const settings=$('settings'),room=$('room');
+let lastHole='';
 const style=document.createElement('style');style.textContent=`
 #exoDock{position:fixed;z-index:100000;left:8px;right:8px;bottom:8px;background:#10121af5;color:#eaeaf4;border:1px solid #77778970;border-radius:10px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:12px system-ui,sans-serif}
 #exoDock[hidden]{display:none!important}
@@ -16,63 +17,60 @@ const style=document.createElement('style');style.textContent=`
 body.exo-active #controls,body.exo-active #normalNav,body.exo-active #empty,body.exo-active #radioDisplay,body.exo-active #pauseFlash{display:none!important}
 body.exo-active #video{visibility:hidden!important}
 body.exo-active #scene #top{opacity:1!important;pointer-events:auto!important}
-body.exo-active #settings{position:fixed!important;right:8px!important;left:auto!important;top:8px!important;width:min(310px,38vw)!important;max-height:calc(100dvh - 100px)!important;box-sizing:border-box;z-index:100001!important;background:#151322fa;overflow:auto;transform:none!important;}
+/* Alpha passes through WebView to the TextureView behind it. The room art and
+   all its environmental effects retain a rectangular cutout at the TV. */
+html.exo-layered,html.exo-layered body,body.exo-active #app,body.exo-active #scene,body.exo-active #scene #screen{background:transparent!important;}
+body.exo-active #scene:not(.standard) #room{
+ clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,
+ var(--exo-l,0%) var(--exo-t,0%),var(--exo-l,0%) var(--exo-b,0%),
+ var(--exo-r,0%) var(--exo-b,0%),var(--exo-r,0%) var(--exo-t,0%),
+ var(--exo-l,0%) var(--exo-t,0%),0 0);
+}
+body.exo-active #scene:not(.standard) #screen.crt #glass{opacity:1;}
+body.exo-active #scene #themes,body.exo-active #scene #mediaPanel{backdrop-filter:none;}
+body.exo-active #settings{z-index:20;max-height:min(75dvh,calc(100dvh - 80px));}
+body.exo-active #scene #top .btn,body.exo-active #settings .btn{backdrop-filter:none;}
 body.exo-active #settings[hidden]{display:none!important}
 #exoDone{width:100%;margin-bottom:7px;min-height:32px;}
 #exoDone[hidden]{display:none!important}
-body.exo-active #settings .dynamicSetting,body.exo-active #settings #dynamicStatus,body.exo-active #settings label:has(#effect){display:none!important}
+body.exo-active #settings .dynamicSetting,body.exo-active #settings #dynamicStatus{display:none!important}
 `;document.head.append(style);
 const dock=document.createElement('div');dock.id='exoDock';dock.hidden=true;
 dock.innerHTML='<span id="exoInfo">ANDROID PLAYER</span><span id="exoName"></span><button id="exoPick">Open</button><button id="exoRooms">Rooms</button><button id="exoOptions">Options</button><select id="exoAspect" aria-label="Video aspect ratio"><option value="fit">Fit</option><option value="fill">Fill / crop</option><option value="stretch">Stretch</option></select><button id="exoClose">Exit</button><button id="exoToggle" aria-label="Play or pause">▶</button><button id="exoBack">−10</button><button id="exoForward">+10</button><input id="exoSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="exoTime">0:00 / 0:00</span><input id="exoVolume" type="range" min="0" max="100" value="100" aria-label="Volume"><span id="exoState"></span>';
 document.body.append(dock);
 const done=document.createElement('button');done.id='exoDone';done.className='btn';done.type='button';done.textContent='Done — return to video';done.hidden=true;done.onclick=()=>{$('gear').click();geometry();};settings.prepend(done);
-function restoreSettings(){if(settings.parentNode!==settingsHome)settingsHome.insertBefore(settings,settingsNext);settings.style.removeProperty('max-height');done.hidden=true;}
+function restoreSettings(){done.hidden=true;}
 function pick(){send('pick');}
 for(const parent of [$('mediaMain')?.querySelector('.mediaActions'),$('normalNav')]){if(!parent)continue;const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='▶ Android player (test)';b.onclick=pick;parent.append(b);}
 function visible(e){return !!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().height>0;}
 function geometry(){
  if(!active)return;
  const fullMenu=['themes','mediaPanel'].some(id=>visible($(id)));
- const options=visible(settings);
  dock.hidden=fullMenu;
- if(options&&!fullMenu){settings.style.setProperty('max-height',Math.max(80,dock.getBoundingClientRect().top-16)+'px','important');}
  const r=screen.getBoundingClientRect();
- let x=Math.max(0,r.left),y=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
- if(!scene.classList.contains('standard')){const i=Math.min(r.width,r.height)*.012;x+=i;y+=i;right-=i;bottom-=i;}else{const t=$('top')?.getBoundingClientRect();if(t)y=Math.max(y,t.bottom+4);}
- if(!dock.hidden)bottom=Math.min(bottom,dock.getBoundingClientRect().top-3);
- // A right-hand options drawer must never blank the video. Pick the largest
- // unobstructed rectangle within the screen, retaining the same decoder/texture.
- if(options&&!fullMenu){
-   const p=settings.getBoundingClientRect();
-   if(p.left<right&&p.right>x&&p.top<bottom&&p.bottom>y){
-     const gap=5;
-     const candidates=[
-       {x,y,right:Math.min(right,p.left-gap),bottom},
-       {x:Math.max(x,p.right+gap),y,right,bottom},
-       {x,y,right,bottom:Math.min(bottom,p.top-gap)},
-       {x,y:Math.max(y,p.bottom+gap),right,bottom}
-     ].filter(c=>c.right-c.x>=24&&c.bottom-c.y>=24);
-     candidates.sort((a,b)=>(b.right-b.x)*(b.bottom-b.y)-(a.right-a.x)*(a.bottom-a.y));
-     if(candidates.length){({x,y,right,bottom}=candidates[0]);}
-     else{
-       // Extremely narrow room: show a temporary preview beside the drawer.
-       x=8;y=Math.max(8,$('top')?.getBoundingClientRect().bottom||8);
-       right=Math.max(x,Math.min(innerWidth,p.left-gap));
-       bottom=Math.min(innerHeight,dock.getBoundingClientRect().top-4);
-     }
+ // Independent of settings, controls, and full-screen menus. Only theme, room
+ // aspect, orientation or the explicit video aspect mode can change the video.
+ const x=Math.max(0,r.left),y=Math.max(0,r.top),right=Math.min(innerWidth,r.right),bottom=Math.min(innerHeight,r.bottom);
+ if(room&&!scene.classList.contains('standard')){
+   const a=room.getBoundingClientRect();
+   if(a.width>0&&a.height>0){
+     const percent=(n,total)=>Math.max(0,Math.min(100,n/total*100)).toFixed(5)+'%';
+     const hole=[percent(x-a.left,a.width),percent(y-a.top,a.height),percent(right-a.left,a.width),percent(bottom-a.top,a.height)];
+     const key=hole.join(',');
+     if(key!==lastHole){lastHole=key;['l','t','r','b'].forEach((k,i)=>scene.style.setProperty('--exo-'+k,hole[i]));}
    }
  }
- const d={x,y,width:Math.max(0,right-x),height:Math.max(0,bottom-y),viewportWidth:innerWidth,viewportHeight:innerHeight,aspect:$('exoAspect').value,visible:!fullMenu&&!document.hidden&&visible(screen)&&right-x>8&&bottom-y>8};
- const k=JSON.stringify(d);if(k!==lastRect){lastRect=k;send('rect',d);}
+ const d={x,y,width:Math.max(0,right-x),height:Math.max(0,bottom-y),viewportWidth:innerWidth,viewportHeight:innerHeight,aspect:$('exoAspect').value,visible:!document.hidden&&right-x>8&&bottom-y>8};
+ const key=JSON.stringify(d);if(key!==lastRect){lastRect=key;send('rect',d);}
 }
-function leave(){if(!active)return;active=false;clearInterval(timer);dock.hidden=true;lastRect='';settings.hidden=true;$('gear').setAttribute('aria-expanded','false');restoreSettings();document.body.classList.remove('exo-active');}
+function leave(){if(!active)return;active=false;clearInterval(timer);dock.hidden=true;lastRect='';lastHole='';settings.hidden=true;$('gear').setAttribute('aria-expanded','false');restoreSettings();document.body.classList.remove('exo-active');document.documentElement.classList.remove('exo-layered');['l','t','r','b'].forEach(k=>scene.style.removeProperty('--exo-'+k));}
 function notice(s){const e=$('notice');if(!e)return;e.textContent=s;e.hidden=false;setTimeout(()=>{if(e.textContent===s)e.hidden=true;},5000);}
 function fmt(ms){const n=Math.floor(Math.max(0,ms||0)/1000),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=String(n%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s;}
 function aspect(mode){if(!['fit','fill','stretch'].includes(mode))mode='fit';$('exoAspect').value=mode;$('aspect').value=mode;lastRect='';geometry();}
 window.NostalgiaExoEvent=d=>{
  if(d.type==='opened'){
-  active=true;name=d.message||'Local media';v.pause();document.body.classList.add('exo-active');scene.classList.remove('hide-ui');
-  document.body.append(settings);done.hidden=false;
+  active=true;name=d.message||'Local media';v.pause();document.documentElement.classList.add('exo-layered');document.body.classList.add('exo-active');scene.classList.remove('hide-ui');
+  done.hidden=false;lastHole='';
   $('mediaPanel').hidden=true;$('settings').hidden=true;$('gear').setAttribute('aria-expanded','false');
   $('exoName').textContent=name;$('exoState').textContent='Opening';$('exoInfo').textContent='ANDROID PLAYER';$('exoVolume').value=100;
   $('exoAspect').value=$('aspect').value||'fit';dock.hidden=false;lastRect='';clearInterval(timer);timer=setInterval(geometry,100);geometry();
@@ -99,4 +97,7 @@ screen.addEventListener('click',e=>{if(active){e.stopImmediatePropagation();send
 document.addEventListener('keydown',e=>{if(!active||['INPUT','SELECT','BUTTON','TEXTAREA'].includes(e.target?.tagName))return;if(e.code==='Space'||e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Space')send('toggle');else send('skip',{ms:e.key==='ArrowRight'?10000:-10000});}},true);
 v.addEventListener('play',()=>{if(active)v.pause();});
 document.addEventListener('visibilitychange',geometry);window.addEventListener('resize',geometry);
+// Update the cutout and native rectangle at the next layout immediately on room changes.
+new MutationObserver(()=>requestAnimationFrame(geometry)).observe(scene,{attributes:true,attributeFilter:['class']});
+if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(geometry)).observe(screen);
 })();

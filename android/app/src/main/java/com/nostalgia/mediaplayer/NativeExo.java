@@ -120,7 +120,7 @@ final class NativeExo {
             player=current;
             current.setAudioAttributes(AudioAttributes.DEFAULT,true);
             current.setHandleAudioBecomingNoisy(true);
-            // Never consume taps: WebView menus and room controls remain interactive.
+            // The native texture is the BACK layer. WebView draws rooms, glass and menus above it.
             viewport=new FrameLayout(activity){
                 @Override public boolean dispatchTouchEvent(MotionEvent event){return false;}
             };
@@ -129,7 +129,7 @@ final class NativeExo {
             viewport.setAlpha(0f);viewport.setFocusable(false);viewport.setClickable(false);
             video=(PlayerView)activity.getLayoutInflater().inflate(R.layout.native_exo_view,viewport,false);
             viewport.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-            root.addView(viewport,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
+            root.addView(viewport,0,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
             video.setPlayer(current);
             active=true;
             current.addListener(new Player.Listener(){
@@ -154,7 +154,7 @@ final class NativeExo {
         if(video.getResizeMode()!=resize)video.setResizeMode(resize);
         double vw=d.optDouble("viewportWidth",0),vh=d.optDouble("viewportHeight",0);
         if(!d.optBoolean("visible",false)||vw<=0||vh<=0||web.getWidth()<=0||web.getHeight()<=0){
-            // Do not set GONE, detach the texture, stop, or pause: keep decoding while menus are open.
+            // Only an unavailable viewport or hidden document affects visibility. Menus never do.
             viewport.setAlpha(0f);return;
         }
         double sx=web.getWidth()/vw,sy=web.getHeight()/vh;
