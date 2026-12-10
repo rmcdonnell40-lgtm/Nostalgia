@@ -8,8 +8,8 @@ android {
         applicationId 'com.nostalgia.mediaplayer'
         minSdk 23
         targetSdk 34
-        versionCode 26
-        versionName '0.26-vlc-test'
+        versionCode 27
+        versionName '0.26.1-vlc-test'
         applicationIdSuffix '.vlctest'
     }
     compileOptions {

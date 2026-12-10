@@ -119,7 +119,12 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (customView != null) { hideCustom(); return; }
-        if (nativeVlc != null && nativeVlc.closeIfActive()) return;
+        if (nativeVlc != null && nativeVlc.isActive()) {
+            web.evaluateJavascript("Boolean(window.NostalgiaVLCCloseMenu && window.NostalgiaVLCCloseMenu())", result -> {
+                if (!"true".equals(result)) nativeVlc.closeIfActive();
+            });
+            return;
+        }
         if (web.canGoBack()) { web.goBack(); return; }
         web.evaluateJavascript("(function(){var ids=['settings','mediaPanel','themes'];for(var i=0;i<ids.length;i++){var x=document.getElementById(ids[i]);if(x&&!x.hidden){x.hidden=true;return true;}}return false;})()", result -> {
             if (!"true".equals(result)) super.onBackPressed();

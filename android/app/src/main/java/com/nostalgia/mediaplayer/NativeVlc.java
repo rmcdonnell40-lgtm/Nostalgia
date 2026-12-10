@@ -33,6 +33,8 @@ final class NativeVlc {
     private LibVLC vlc;
     private MediaPlayer player;
     private VLCVideoLayout video;
+    private FrameLayout viewport;
+    private String aspectMode = "fit";
     private ParcelFileDescriptor descriptor;
     private boolean picking, active, ended;
     private String name = "";
@@ -123,12 +125,17 @@ final class NativeVlc {
             if (vlc == null) vlc = new LibVLC(activity,new ArrayList<String>());
             player = new MediaPlayer(vlc);
             video = new VLCVideoLayout(activity);
-            video.setBackgroundColor(Color.BLACK);
-            video.setAlpha(0f);
+            viewport = new FrameLayout(activity);
+            viewport.setBackgroundColor(Color.BLACK);
+            viewport.setClipChildren(true);
+            viewport.setClipToPadding(true);
+            viewport.setAlpha(0f);
+            viewport.setFocusable(false);
             video.setFocusable(false);
-            root.addView(video,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
+            viewport.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+            root.addView(viewport,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
             player.attachViews(video,null,false,true);
-            active = true; ended = false; state = "Opening";
+            active = true; ended = false; state = "Opening"; aspectMode="fit";
             Media media = new Media(vlc,descriptor.getFileDescriptor());
             try {
                 media.setHWDecoderEnabled(true,false);
@@ -137,7 +144,7 @@ final class NativeVlc {
             player.setEventListener(e -> {
                 if (!active) return;
                 switch (e.type) {
-                    case MediaPlayer.Event.Playing: state="Playing"; ended=false; break;
+                    case MediaPlayer.Event.Playing: state="Playing"; ended=false; handler.post(() -> applyAspect()); break;
                     case MediaPlayer.Event.Paused: state="Paused"; break;
                     case MediaPlayer.Event.EndReached: state="Finished"; ended=true; break;
                     case MediaPlayer.Event.EncounteredError:
@@ -155,25 +162,37 @@ final class NativeVlc {
     }
 
     private void updateRect(JSONObject m) {
-        if (video == null) return;
+        if (video == null || viewport == null || player == null) return;
+        String mode = m.optString("aspect","fit");
+        if (!mode.equals(aspectMode)) { aspectMode=mode; applyAspect(); }
         double vw=m.optDouble("viewportWidth",0), vh=m.optDouble("viewportHeight",0);
         if (!m.optBoolean("visible",false) || vw <= 0 || vh <= 0 || web.getWidth()<=0 || web.getHeight()<=0) {
-            video.setAlpha(0f); return;
+            viewport.setAlpha(0f); return;
         }
         double sx=web.getWidth()/vw, sy=web.getHeight()/vh;
         int x=Math.max(0,Math.min(web.getWidth(),(int)Math.round(m.optDouble("x",0)*sx)));
         int y=Math.max(0,Math.min(web.getHeight(),(int)Math.round(m.optDouble("y",0)*sy)));
         int w=Math.min(web.getWidth()-x,(int)Math.round(m.optDouble("width",0)*sx));
         int h=Math.min(web.getHeight()-y,(int)Math.round(m.optDouble("height",0)*sy));
-        if(w<8 || h<8){video.setAlpha(0f);return;}
-        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)video.getLayoutParams();
+        if(w<8 || h<8){viewport.setAlpha(0f);return;}
+        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)viewport.getLayoutParams();
         if(p.width!=w||p.height!=h||p.leftMargin!=x||p.topMargin!=y){
             p.width=w;p.height=h;p.leftMargin=x;p.topMargin=y;
-            video.setLayoutParams(p);
+            viewport.setLayoutParams(p);
+            viewport.post(() -> {if(active)applyAspect();});
         }
-        video.setAlpha(1f);
+        viewport.setAlpha(1f);
     }
 
+    private void applyAspect() {
+        if (player == null || !active) return;
+        try {
+            MediaPlayer.ScaleType type = "stretch".equals(aspectMode) ? MediaPlayer.ScaleType.SURFACE_FILL :
+                "fill".equals(aspectMode) ? MediaPlayer.ScaleType.SURFACE_FIT_SCREEN : MediaPlayer.ScaleType.SURFACE_BEST_FIT;
+            player.setVideoScale(type);
+        } catch (Exception ignored) {}
+    }
+    boolean isActive(){return active;}
     private void sendState() {
         if (player == null) return;
         try {
@@ -203,7 +222,8 @@ final class NativeVlc {
             try{player.release();}catch(Exception ignored){}
             player=null;
         }
-        if(video!=null){root.removeView(video);video=null;}
+        if(viewport!=null){root.removeView(viewport);viewport=null;}
+        video=null;
         if(descriptor!=null){try{descriptor.close();}catch(Exception ignored){}descriptor=null;}
         if(was)event("closed","");
     }
