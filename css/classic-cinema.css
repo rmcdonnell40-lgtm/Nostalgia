@@ -1,0 +1,10 @@
+
+#scene.classicCinema #screen{left:20.63%;top:15.95%;width:58.43%;height:47.50%;clip-path:inset(0);background:transparent}
+#scene.classicCinema #screen.active{background:#050509}
+#scene.classicCinema #glass{display:none}
+#scene.classicCinema #lampTint,#scene.classicCinema #lampTap,#scene.classicCinema #deskTap,#scene.classicCinema #rainLayer{display:none!important}
+#scene.classicCinema #settings label:has(#rainToggle),#scene.classicCinema #settings label:has(#effect){display:none}
+#scene.classicCinema input[type=range]{accent-color:#e8ae65}
+#classicLamp{position:absolute;left:12.1%;top:22%;width:5%;height:20%;z-index:3;background:transparent;border:0;padding:0;border-radius:20%}
+#scene:not(.classicCinema) #classicLamp{display:none!important}
+#themeCards{grid-auto-rows:max-content;overscroll-behavior:contain;min-height:0}

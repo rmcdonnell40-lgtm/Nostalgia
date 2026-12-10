@@ -1,0 +1,213 @@
+{
+  "baseline": "Nostalgia_v25_Rainy_Glass_Day_Night.html",
+  "assets": [
+    {
+      "path": "assets/themes/rainy-caravan/embers.jpg",
+      "mime": "image/jpeg",
+      "width": 437,
+      "height": 181,
+      "bytes": 35272,
+      "sha256": "db453673c57d9b5bcd0a12be375781cd3d244edaa0e1995a09cb22c6b5b6b90f"
+    },
+    {
+      "path": "assets/themes/1998-bedroom/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 598845,
+      "sha256": "5f5c106a870653b575926de8cc944d0598c70e33b683d6b1f6c4e0d4fe376e1d"
+    },
+    {
+      "path": "assets/themes/stormy-cabin/lightning.png",
+      "mime": "image/png",
+      "width": 142,
+      "height": 216,
+      "bytes": 66853,
+      "sha256": "70bea6b437a2416a8ada69d9509aeb331ad64c982f1681c473da9d03faeef935"
+    },
+    {
+      "path": "assets/themes/stormy-cabin/fire-mask.png",
+      "mime": "image/png",
+      "width": 150,
+      "height": 203,
+      "bytes": 7575,
+      "sha256": "dd1794ddb115645a12bdbe8822275d1302b0c183d0e643d17665d94ae46242d8"
+    },
+    {
+      "path": "assets/themes/haunted-house/lightning.jpg",
+      "mime": "image/jpeg",
+      "width": 370,
+      "height": 530,
+      "bytes": 73173,
+      "sha256": "c30372b4e91a105569b113235598bd26bd73cd161c9ee4b4b257fe0859678251"
+    },
+    {
+      "path": "assets/themes/1998-bedroom/lamp-blue.png",
+      "mime": "image/png",
+      "width": 196,
+      "height": 250,
+      "bytes": 100277,
+      "sha256": "7154626e06f638616500c981c4129c939aaef04b68a4ae57d67a6c7ce633fdae"
+    },
+    {
+      "path": "assets/themes/1998-bedroom/lamp-purple.png",
+      "mime": "image/png",
+      "width": 196,
+      "height": 250,
+      "bytes": 100727,
+      "sha256": "1f22b7181674107e17b581fa4998514759b7aabcdc38fc953f08259bdf6896e3"
+    },
+    {
+      "path": "assets/themes/1998-bedroom/lamp-green.png",
+      "mime": "image/png",
+      "width": 196,
+      "height": 250,
+      "bytes": 101239,
+      "sha256": "d4ec2b9001f201751cf664672199186d1329e9d976e87b8301d29eb9c8d0bace"
+    },
+    {
+      "path": "assets/themes/1998-bedroom/lamp-pink.png",
+      "mime": "image/png",
+      "width": 196,
+      "height": 250,
+      "bytes": 99121,
+      "sha256": "9408b8d3f8e65131c19c798d8ef701b935cdd2129f4969f9e171c3c9a65bc5f6"
+    },
+    {
+      "path": "assets/themes/sakura-bedroom/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 506047,
+      "sha256": "fd85b2fa8c00bcbe731e0ef8de61bc816dd76a7388a1b998c846da58e2b3c05e"
+    },
+    {
+      "path": "assets/themes/stormy-cabin/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 269446,
+      "sha256": "f76046746f51ab284302159e6b400adba8b8965a2a09ef7c0d993da9ee7568a3"
+    },
+    {
+      "path": "assets/themes/midnight-bunker/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1671,
+      "height": 941,
+      "bytes": 328341,
+      "sha256": "892ed7473363953b100d35042c1966b90a43675364a26834fc98610e25701550"
+    },
+    {
+      "path": "assets/themes/rainy-caravan/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 413508,
+      "sha256": "79671a1e06e5ad4a52e67d4f7c8d5f99d0f2769632feb9d1ac5b28f03b219222"
+    },
+    {
+      "path": "assets/themes/haunted-house/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1671,
+      "height": 941,
+      "bytes": 384399,
+      "sha256": "c05f1db451787af8c5c5be8da14c5807fb4fd388dc790760b0a463d7de6cb746"
+    },
+    {
+      "path": "assets/themes/snowly-globe/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 461284,
+      "sha256": "cbfcfff7dd36cb836dd21f1053a31c5333660839d79175e98089bdbdf791a348"
+    },
+    {
+      "path": "assets/themes/classic-cinema/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 441712,
+      "sha256": "fb679b9d4270a0d0d3f8a7066cfd05d5693b4b4dda2d47eea9a0426ceae7f718"
+    },
+    {
+      "path": "assets/themes/cosy-living-room/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 413875,
+      "sha256": "e370cef272d36e3870698d14e572548cd7d80297e2a9e0b1b1e232a4ee97365f"
+    },
+    {
+      "path": "assets/themes/neon-skyline/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 490730,
+      "sha256": "967f5ff388131fbf418832eecca819037cd8e52c714df070b4fdb8f4f72212a5"
+    },
+    {
+      "path": "assets/themes/zen-garden/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1672,
+      "height": 941,
+      "bytes": 590500,
+      "sha256": "cbbd8f610faab88dbc0c83f9b282aceb51645e2ba60d0acf03bc982674afe8c5"
+    },
+    {
+      "path": "assets/themes/rainy-glass/background.png",
+      "mime": "image/png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 2087082,
+      "sha256": "6ab96ba698a110958ef20a0cf8c2f7e40acd83c2219e32ae421511bd643a956f"
+    },
+    {
+      "path": "assets/themes/orbital-balcony/background.jpg",
+      "mime": "image/jpeg",
+      "width": 1136,
+      "height": 639,
+      "bytes": 350288,
+      "sha256": "51b00af87be1c5c6352b8943e6c3edb7f70cae3f1c770668d8d55c8be99ff0fd"
+    },
+    {
+      "path": "assets/themes/haunted-house/watcher-01.png",
+      "mime": "image/png",
+      "width": 410,
+      "height": 393,
+      "bytes": 189125,
+      "sha256": "106e1098b9569f708612c1d07777ef3b4d9abcc58402eb8482905442a170f22e"
+    },
+    {
+      "path": "assets/themes/haunted-house/watcher-02.png",
+      "mime": "image/png",
+      "width": 410,
+      "height": 449,
+      "bytes": 226345,
+      "sha256": "658947bf89e5dc1edf3aca14dea349499ae80b4cef76a63ee3235ca08bb1e508"
+    },
+    {
+      "path": "assets/themes/haunted-house/watcher-03.png",
+      "mime": "image/png",
+      "width": 410,
+      "height": 403,
+      "bytes": 182585,
+      "sha256": "f70064eca4d46580db025b8ab4eb3b866694621bec6e70a80bdc648f027f6e53"
+    },
+    {
+      "path": "assets/themes/stormy-cabin/fire-texture.jpg",
+      "mime": "image/jpeg",
+      "width": 150,
+      "height": 203,
+      "bytes": 11766,
+      "sha256": "9af5218df18b3a8294367e97d1896b70716197072340ee49a263301684716f5b"
+    },
+    {
+      "path": "assets/themes/midnight-bunker/steam-texture.png",
+      "mime": "image/png",
+      "width": 85,
+      "height": 119,
+      "bytes": 20166,
+      "sha256": "89c60e0f2084fe5e29f7bfb8391a739d669cda70ad3a99723624bc036fa55345"
+    }
+  ]
+}

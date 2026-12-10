@@ -1,0 +1,11 @@
+
+#scene.zen #screen{left:24.76%;top:16.60%;width:49.40%;height:43.18%;clip-path:inset(0);background:transparent}
+#scene.zen #screen.active{background:#050509;clip-path:polygon(0 0,100% 0,100% 100%,60% 100%,59% 98%,57% 97%,55% 96%,53% 94%,51% 95%,49% 93%,47% 95%,45% 95%,43% 97%,41% 98%,40% 100%,0 100%)}
+#scene.zen #glass,#scene.zen #lampTint,#scene.zen #lampTap,#scene.zen #deskTap,#scene.zen #rainLayer{display:none!important}
+#scene.zen #settings label:has(#effect){display:none}
+#zenFX{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scene:not(.zen) #zenFX,#scene:not(.zen) .zenLamp,#zenFX[hidden]{display:none!important}
+.zenLamp{position:absolute;z-index:3;border:0;background:transparent;padding:0;border-radius:14%;-webkit-tap-highlight-color:transparent}
+#zenLamp1{left:6.8%;top:37%;width:6%;height:26%}#zenLamp2{left:12.6%;top:73%;width:7%;height:15%}#zenLamp3{left:31.8%;top:61.4%;width:4.2%;height:9.8%}#zenLamp4{left:63.9%;top:61.4%;width:4.2%;height:9.8%}#zenLamp5{left:92%;top:58%;width:8%;height:14%}#zenLamp6{left:92%;top:42%;width:4.4%;height:8%}
+#scene.zen input[type=range]{accent-color:#e2bf8c}
+@media(prefers-reduced-motion:reduce){#zenFX{display:none!important}}
