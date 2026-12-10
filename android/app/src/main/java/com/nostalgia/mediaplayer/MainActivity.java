@@ -27,9 +27,7 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
-        // The HTML background remains opaque in ordinary web playback. In native mode
-        // a CSS cutout allows the hardware-accelerated TextureView behind it to show.
-        web.setBackgroundColor(Color.TRANSPARENT);
+        web.setBackgroundColor(Color.BLACK);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         immersive();
@@ -122,6 +120,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (customView != null) { hideCustom(); return; }
+        if (nativeExo != null && nativeExo.closeOptionsIfOpen()) return;
         if (nativeExo != null && nativeExo.isActive()) {
             web.evaluateJavascript("Boolean(window.NostalgiaExoCloseMenu && window.NostalgiaExoCloseMenu())", result -> {if (!"true".equals(result)) nativeExo.close();});
             return;

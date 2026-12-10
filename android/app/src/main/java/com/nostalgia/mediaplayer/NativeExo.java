@@ -13,6 +13,15 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Button;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
+import android.widget.CheckBox;
+import android.graphics.drawable.GradientDrawable;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import androidx.media3.common.AudioAttributes;
@@ -39,6 +48,7 @@ final class NativeExo {
     private ExoPlayer player;
     private PlayerView video;
     private FrameLayout viewport;
+    private ScrollView optionsPanel;
     private boolean picking, resumeAfterPick, active;
     private final Runnable ticker=new Runnable(){
         public void run(){
@@ -64,6 +74,8 @@ final class NativeExo {
                     if(!active||player==null)return;
                     switch(action){
                         case "rect":rect(d);break;
+                        case "options":showOptions(d);break;
+                        case "dismissOptions":dismissOptions();break;
                         case "toggle":
                             if(player.getPlaybackState()==Player.STATE_ENDED){player.seekTo(0);player.play();}
                             else if(player.getPlayWhenReady())player.pause();else player.play();
@@ -120,16 +132,17 @@ final class NativeExo {
             player=current;
             current.setAudioAttributes(AudioAttributes.DEFAULT,true);
             current.setHandleAudioBecomingNoisy(true);
-            // The native texture is the BACK layer. WebView draws rooms, glass and menus above it.
+            // Room artwork, then native TextureView, then native options overlay.
             viewport=new FrameLayout(activity){
                 @Override public boolean dispatchTouchEvent(MotionEvent event){return false;}
             };
             viewport.setBackgroundColor(Color.BLACK);
             viewport.setClipChildren(true);viewport.setClipToPadding(true);
-            viewport.setAlpha(0f);viewport.setFocusable(false);viewport.setClickable(false);
+            viewport.setAlpha(0f);viewport.setFocusable(false);viewport.setClickable(false);viewport.setDescendantFocusability(FrameLayout.FOCUS_BLOCK_DESCENDANTS);
             video=(PlayerView)activity.getLayoutInflater().inflate(R.layout.native_exo_view,viewport,false);
+            video.setFocusable(false);video.setClickable(false);
             viewport.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-            root.addView(viewport,0,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
+            root.addView(viewport,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
             video.setPlayer(current);
             active=true;
             current.addListener(new Player.Listener(){
@@ -170,6 +183,57 @@ final class NativeExo {
         }
         viewport.setAlpha(1f);
     }
+    private int dp(float v){return Math.round(v*activity.getResources().getDisplayMetrics().density);}
+    private void dismissOptions(){
+        if(optionsPanel!=null){root.removeView(optionsPanel);optionsPanel=null;event("optionsClosed","");}
+    }
+    boolean closeOptionsIfOpen(){if(optionsPanel==null)return false;dismissOptions();return true;}
+    private void showOptions(JSONObject d){
+        if(!active)return;
+        if(optionsPanel!=null){dismissOptions();return;}
+        JSONObject values=d.optJSONObject("values");if(values==null)values=new JSONObject();
+        JSONObject flags=d.optJSONObject("flags");if(flags==null)flags=new JSONObject();
+        ScrollView scroll=new ScrollView(activity);
+        scroll.setFillViewport(false);scroll.setClickable(true);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0xF2151724);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),0xFF5A5E78);scroll.setBackground(bg);
+        scroll.setElevation(dp(18));
+        LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(9),dp(12),dp(12));
+        scroll.addView(list,new ScrollView.LayoutParams(-1,-2));
+        TextView title=new TextView(activity);title.setText("Picture settings • V28.2");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
+        Button done=new Button(activity);done.setText("Done");done.setAllCaps(false);done.setOnClickListener(v->dismissOptions());list.addView(done,new LinearLayout.LayoutParams(-1,-2));
+        addChoice(list,"Video aspect ratio","aspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("aspect","fit"));
+        if(!flags.optBoolean("standard"))addChoice(list,"Room aspect ratio","roomAspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("roomAspect","fit"));
+        addChoice(list,"Playback speed","speed",new String[]{"0.5×","0.75×","1×","1.25×","1.5×","2×"},new String[]{".5",".75","1","1.25","1.5","2"},values.optString("speed","1"));
+        if(!flags.optBoolean("standard"))addCheck(list,d.optString("weatherLabel","Room animation"),"rainToggle",values.optBoolean("rainToggle",true));
+        if(flags.optBoolean("dayNight"))addChoice(list,"Time of day","rainDayNight",new String[]{"Day","Night"},new String[]{"day","night"},values.optString("rainDayNight","day"));
+        if(flags.optBoolean("lightning"))addCheck(list,"Lightning flashes","lightningToggle",values.optBoolean("lightningToggle",true));
+        if(flags.optBoolean("horror")){addCheck(list,"Window apparitions","scareToggle",values.optBoolean("scareToggle",true));addCheck(list,"Thunder sound","thunderToggle",values.optBoolean("thunderToggle",true));}
+        TextView note=new TextView(activity);note.setText("Video-reactive lighting and CRT glass are not available in native mode in this test.");note.setTextColor(0xFFB8BED3);note.setTextSize(12);list.addView(note);
+        int width=Math.min(dp(315),Math.max(dp(180),(int)(root.getWidth()*.38)));
+        width=Math.min(width,Math.max(1,root.getWidth()-dp(16)));
+        int height=Math.max(dp(100),root.getHeight()-dp(24));
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,Gravity.TOP|Gravity.RIGHT);p.topMargin=dp(12);p.rightMargin=dp(8);
+        optionsPanel=scroll;root.addView(scroll,p);event("optionsOpened","");
+    }
+    private void addChoice(LinearLayout list,String title,String id,String[] labels,String[] vals,String selected){
+        TextView label=new TextView(activity);label.setText(title);label.setTextColor(Color.WHITE);label.setTextSize(14);list.addView(label);
+        Spinner spinner=new Spinner(activity);
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_item,labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);
+        int initial=0;for(int i=0;i<vals.length;i++)if(vals[i].equals(selected)){initial=i;break;}
+        final String[] previous={vals[initial]};spinner.setSelection(initial,false);
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            @Override public void onItemSelected(AdapterView<?> parent,View view,int pos,long row){if(!vals[pos].equals(previous[0])){previous[0]=vals[pos];option(id,vals[pos]);}}
+            @Override public void onNothingSelected(AdapterView<?> parent){}
+        });
+        list.addView(spinner,new LinearLayout.LayoutParams(-1,dp(42)));
+    }
+    private void addCheck(LinearLayout list,String title,String id,boolean checked){
+        CheckBox box=new CheckBox(activity);box.setText(title);box.setTextColor(Color.WHITE);box.setChecked(checked);box.setOnCheckedChangeListener((v,on)->option(id,on));list.addView(box);
+    }
+    private void option(String id,Object value){
+        try{JSONObject d=new JSONObject();d.put("type","option");d.put("id",id);d.put("value",value);send(d);}catch(Exception ignored){}
+    }
     private void sendState(){
         if(player==null)return;
         try{
@@ -191,6 +255,7 @@ final class NativeExo {
     private void send(JSONObject d){web.evaluateJavascript("window.NostalgiaExoEvent && window.NostalgiaExoEvent("+d.toString()+")",null);}
     void pauseForActivity(){if(player!=null&&!picking)player.pause();}
     void close(){
+        dismissOptions();
         boolean was=active;active=false;handler.removeCallbacks(ticker);
         if(video!=null){video.setPlayer(null);video=null;}
         if(player!=null){player.release();player=null;}
