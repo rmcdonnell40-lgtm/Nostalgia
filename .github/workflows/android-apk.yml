@@ -1,14 +1,14 @@
 name: Build Nostalgia Android APK
 on:
   push:
-    branches: [android-apk]
+    branches: [android-exoplayer]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -51,11 +51,11 @@ jobs:
       - name: Verify and collect APK
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V25-Android-Test.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V25-Android-Test.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V27-ExoPlayer-Test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V27-ExoPlayer-Test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Nostalgia-V25-Android-Test
-          path: dist/Nostalgia-V25-Android-Test.apk
+          name: Nostalgia-V27-ExoPlayer-Test
+          path: dist/Nostalgia-V27-ExoPlayer-Test.apk
           if-no-files-found: error
           retention-days: 30
