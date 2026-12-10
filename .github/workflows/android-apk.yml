@@ -18,6 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-read-only: false
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -33,7 +34,20 @@ jobs:
           test -f js/player.js
           test -d assets/themes
       - name: Build debug APK
-        run: gradle -p android :app:assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            if gradle -p android :app:assembleDebug --no-daemon --max-workers=2 --stacktrace 2>&1 | tee "$RUNNER_TEMP/nostalgia-gradle.log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'status code 429|Too Many Requests' "$RUNNER_TEMP/nostalgia-gradle.log"; then
+              exit 1
+            fi
+            if [ "$attempt" -eq 4 ]; then exit 1; fi
+            echo "Dependency repository rate limited; retrying with backoff."
+            sleep "$((attempt * 60))"
+          done
       - name: Verify and collect APK
         run: |
           mkdir -p dist
