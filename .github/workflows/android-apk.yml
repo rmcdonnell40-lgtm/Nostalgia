@@ -51,11 +51,11 @@ jobs:
       - name: Verify and collect APK
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V27-ExoPlayer-Test.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V27-ExoPlayer-Test.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V27.1-ExoPlayer-Test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V27.1-ExoPlayer-Test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Nostalgia-V27-ExoPlayer-Test
-          path: dist/Nostalgia-V27-ExoPlayer-Test.apk
+          name: Nostalgia-V27.1-ExoPlayer-Test
+          path: dist/Nostalgia-V27.1-ExoPlayer-Test.apk
           if-no-files-found: error
           retention-days: 30
