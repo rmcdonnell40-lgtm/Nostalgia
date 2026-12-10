@@ -2,6 +2,13 @@ package com.nostalgia.mediaplayer;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ContentUris;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.app.AlertDialog;
+import android.view.KeyEvent;
+import java.util.ArrayList;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -50,7 +57,9 @@ final class NativeExo {
     private TvMaskLayout viewport;
     private ScrollView optionsPanel;
     private PlaybackChrome chrome;
-    private boolean picking, resumeAfterPick, active;
+    private boolean picking, resumeAfterPick, active, webMenu;
+    private AlertDialog library;
+    private static final int MEDIA_PERMISSION=128;
     private final Runnable ticker=new Runnable(){
         public void run(){
             if(!active||player==null)return;
@@ -95,6 +104,30 @@ final class NativeExo {
             });
     }
     private void pick(){
+        if(picking||library!=null)return;
+        ArrayList<String> needed=new ArrayList<>();
+        if(Build.VERSION.SDK_INT>=33){for(String p:new String[]{"android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"})if(activity.checkSelfPermission(p)!=PackageManager.PERMISSION_GRANTED)needed.add(p);}
+        else if(activity.checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE")!=PackageManager.PERMISSION_GRANTED)needed.add("android.permission.READ_EXTERNAL_STORAGE");
+        if(!needed.isEmpty()){activity.requestPermissions(needed.toArray(new String[0]),MEDIA_PERMISSION);return;}
+        showLibrary();
+    }
+    void onPermissionResult(int request){if(request==MEDIA_PERMISSION)showLibrary();}
+    private void showLibrary(){
+        if(library!=null||activity.isFinishing())return;
+        ArrayList<String> names=new ArrayList<>();ArrayList<Uri> uris=new ArrayList<>();
+        names.add("Browse files using system picker");uris.add(null);
+        for(Uri collection:new Uri[]{MediaStore.Video.Media.EXTERNAL_CONTENT_URI,MediaStore.Audio.Media.EXTERNAL_CONTENT_URI}){
+            try(Cursor c=activity.getContentResolver().query(collection,new String[]{"_id","_display_name"},null,null,"_display_name ASC")){
+                if(c!=null)while(c.moveToNext()&&names.size()<501){String name=c.getString(1);if(name!=null){names.add(name);uris.add(ContentUris.withAppendedId(collection,c.getLong(0)));}}
+            }catch(Exception ignored){}
+        }
+        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(names.size()==1?"No indexed media • browse files":"Choose local media").setItems(names.toArray(new String[0]),(d,which)->{
+            Uri uri=uris.get(which);if(uri==null)pickSystem();else start(uri);
+        }).setNegativeButton("Cancel",null).create();
+        library=dialog;dialog.setOnDismissListener(d->{if(library==dialog)library=null;});dialog.show();
+        if(dialog.getListView()!=null)dialog.getListView().requestFocus();
+    }
+    private void pickSystem(){
         if(picking)return;
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
@@ -119,7 +152,7 @@ final class NativeExo {
         start(uri);return true;
     }
     private void start(Uri uri){
-        close();
+        close();webMenu=false;
         try{
             String name="Local media";
             try(Cursor c=activity.getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
@@ -170,7 +203,10 @@ final class NativeExo {
     }
     private void rect(JSONObject d){
         if(viewport==null||video==null)return;
-        if(chrome!=null)chrome.setBlocked(d.optBoolean("menu",false));
+        boolean nextMenu=d.optBoolean("menu",false);
+        if(nextMenu&&!webMenu){web.requestFocus();web.evaluateJavascript("window.NostalgiaTvFocus && window.NostalgiaTvFocus()",null);}
+        webMenu=nextMenu;
+        if(chrome!=null)chrome.setBlocked(webMenu||optionsPanel!=null);
         String mode=d.optString("aspect","fit");
         int resize="stretch".equals(mode)?AspectRatioFrameLayout.RESIZE_MODE_FILL:
             "fill".equals(mode)?AspectRatioFrameLayout.RESIZE_MODE_ZOOM:AspectRatioFrameLayout.RESIZE_MODE_FIT;
@@ -202,9 +238,23 @@ final class NativeExo {
         sendState();
     }
     void onUserInteraction(){if(chrome!=null)chrome.poke();}
+    boolean handleRemote(int key,int repeat){
+        if(library!=null||picking)return false;
+        boolean arrow=key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT;
+        boolean select=key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if(active&&player!=null){
+            if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_MEDIA_PLAY||key==KeyEvent.KEYCODE_MEDIA_PAUSE){if(repeat==0){if(key==KeyEvent.KEYCODE_MEDIA_PLAY)player.play();else if(key==KeyEvent.KEYCODE_MEDIA_PAUSE)player.pause();else togglePlayback();}onUserInteraction();return true;}
+            if(key==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD||key==KeyEvent.KEYCODE_MEDIA_REWIND){if(player.isCurrentMediaItemSeekable())player.seekTo(Math.max(0,Math.min(player.getDuration()>0?player.getDuration():Long.MAX_VALUE,player.getCurrentPosition()+(key==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD?10000:-10000))));onUserInteraction();return true;}
+            if(key==KeyEvent.KEYCODE_MENU&&repeat==0&&!webMenu){if(optionsPanel!=null)dismissOptions();else web.evaluateJavascript("window.NostalgiaExoAction('options')",null);return true;}
+            if(optionsPanel!=null)return false;
+            if(!webMenu&&chrome!=null&&(arrow||select))return chrome.remote(key,repeat);
+        }
+        if(arrow||select){String name=select?"select":key==KeyEvent.KEYCODE_DPAD_UP?"up":key==KeyEvent.KEYCODE_DPAD_DOWN?"down":key==KeyEvent.KEYCODE_DPAD_LEFT?"left":"right";web.evaluateJavascript("window.NostalgiaTvKey && window.NostalgiaTvKey("+JSONObject.quote(name)+")",null);return true;}
+        return false;
+    }
     private int dp(float v){return Math.round(v*activity.getResources().getDisplayMetrics().density);}
     private void dismissOptions(){
-        if(optionsPanel!=null){root.removeView(optionsPanel);optionsPanel=null;event("optionsClosed","");if(chrome!=null)chrome.poke();}
+        if(optionsPanel!=null){root.removeView(optionsPanel);optionsPanel=null;event("optionsClosed","");if(chrome!=null){chrome.setBlocked(webMenu);chrome.poke();}}
     }
     boolean closeOptionsIfOpen(){if(optionsPanel==null)return false;dismissOptions();return true;}
     private void showOptions(JSONObject d){
@@ -218,7 +268,7 @@ final class NativeExo {
         scroll.setElevation(dp(18));
         LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(9),dp(12),dp(12));
         scroll.addView(list,new ScrollView.LayoutParams(-1,-2));
-        TextView title=new TextView(activity);title.setText("Picture settings • V29");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
+        TextView title=new TextView(activity);title.setText("Picture settings • Fire TV");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
         Button done=new Button(activity);done.setText("Done");done.setAllCaps(false);done.setOnClickListener(v->dismissOptions());list.addView(done,new LinearLayout.LayoutParams(-1,-2));
         addChoice(list,"Video aspect ratio","aspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("aspect","fit"));
         if(!flags.optBoolean("standard"))addChoice(list,"Room aspect ratio","roomAspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("roomAspect","fit"));
@@ -232,7 +282,7 @@ final class NativeExo {
         width=Math.min(width,Math.max(1,root.getWidth()-dp(16)));
         int height=Math.max(dp(100),root.getHeight()-dp(24));
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,Gravity.TOP|Gravity.RIGHT);p.topMargin=dp(12);p.rightMargin=dp(8);
-        optionsPanel=scroll;root.addView(scroll,p);event("optionsOpened","");
+        optionsPanel=scroll;if(chrome!=null)chrome.setBlocked(true);root.addView(scroll,p);done.requestFocus();event("optionsOpened","");
     }
     private void addChoice(LinearLayout list,String title,String id,String[] labels,String[] vals,String selected){
         TextView label=new TextView(activity);label.setText(title);label.setTextColor(Color.WHITE);label.setTextSize(14);list.addView(label);
@@ -283,5 +333,5 @@ final class NativeExo {
         if(viewport!=null){root.removeView(viewport);viewport=null;}
         if(was)event("closed","");
     }
-    void destroy(){close();}
+    void destroy(){if(library!=null){library.dismiss();library=null;}close();}
 }

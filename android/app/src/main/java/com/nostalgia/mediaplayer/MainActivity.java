@@ -137,9 +137,20 @@ public class MainActivity extends Activity {
         if(nativeExo!=null&&(event.getActionMasked()==MotionEvent.ACTION_DOWN||event.getActionMasked()==MotionEvent.ACTION_MOVE||event.getActionMasked()==MotionEvent.ACTION_UP))nativeExo.onUserInteraction();
         return handled;
     }
+    private final java.util.HashSet<Integer> handledRemoteKeys=new java.util.HashSet<>();
     @Override public boolean dispatchKeyEvent(KeyEvent event){
-        if(nativeExo!=null&&event.getAction()==KeyEvent.ACTION_DOWN&&event.getKeyCode()!=KeyEvent.KEYCODE_BACK)nativeExo.onUserInteraction();
+        int key=event.getKeyCode();
+        if(event.getAction()==KeyEvent.ACTION_UP&&handledRemoteKeys.remove(key))return true;
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&nativeExo!=null&&customView==null){
+            if(nativeExo.handleRemote(key,event.getRepeatCount())){
+                handledRemoteKeys.add(key);return true;
+            }
+        }
         return super.dispatchKeyEvent(event);
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(nativeExo!=null)nativeExo.onPermissionResult(request);
     }
     @Override protected void onPause() { super.onPause(); if (nativeExo != null) nativeExo.pauseForActivity(); if (web != null) web.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }

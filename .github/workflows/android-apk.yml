@@ -1,7 +1,7 @@
 name: Build Nostalgia Android APK
 on:
   push:
-    branches: [android-exoplayer]
+    branches: [fire-tv]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,7 @@ jobs:
           test -d assets/themes
           node --check js/native-exo.js
           node --check js/player.js
+          node --check js/fire-tv.js
       - name: Build debug APK
         shell: bash
         run: |
@@ -53,11 +54,11 @@ jobs:
       - name: Verify and collect APK
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V29-Clean-Player.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V29-Clean-Player.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Nostalgia-V29-Fire-TV.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/Nostalgia-V29-Fire-TV.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Nostalgia-V29-Clean-Player
-          path: dist/Nostalgia-V29-Clean-Player.apk
+          name: Nostalgia-V29-Fire-TV
+          path: dist/Nostalgia-V29-Fire-TV.apk
           if-no-files-found: error
           retention-days: 30
