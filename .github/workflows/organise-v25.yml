@@ -1,0 +1,55 @@
+name: Organise Nostalgia V25
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/organise-v25.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract project
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, stat, shutil
+          archive = Path("Nostalgia_V25_Organised_Project-1.zip")
+          data = archive.read_bytes()
+          sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+          assert sha == "38c0691871ae072fb4e80c6896cecc1c8ecb506c", "Unexpected archive"
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None, "Damaged archive"
+              entries = []
+              for item in z.infolist():
+                  p = Path(item.filename)
+                  assert not p.is_absolute() and p.parts[0] == "Nostalgia" and ".." not in p.parts
+                  assert not stat.S_ISLNK(item.external_attr >> 16)
+                  if item.is_dir():
+                      continue
+                  target = Path(*p.parts[1:])
+                  assert target.parts and target.parts[0] in {"assets","css","js","tools","index.html","README.md",".gitignore"}
+                  if target.exists():
+                      assert target.read_bytes() == z.read(item), f"Would overwrite {target}"
+                  entries.append((item,target))
+              for item,target in entries:
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(item) as source, target.open("wb") as out:
+                      shutil.copyfileobj(source,out)
+              assert Path("index.html").is_file()
+              print(f"Extracted {len(entries)} files")
+          PY
+      - name: Commit organised project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets css js tools index.html README.md .gitignore
+          if git diff --cached --quiet; then
+            echo "Project already organised"
+          else
+            git commit -m "Organise Nostalgia V25 source and assets"
+            git push
+          fi
