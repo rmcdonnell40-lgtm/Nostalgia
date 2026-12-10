@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.nostalgia.mediaplayer'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.nostalgia.mediaplayer'
+        minSdk 23
+        targetSdk 34
+        versionCode 25
+        versionName '0.25-test'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDir(layout.buildDirectory.dir('generated/webAssets'))
+    }
+}
+def syncWeb = tasks.register('syncWeb', Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'assets/**', 'css/**', 'js/**'
+    }
+    into(layout.buildDirectory.dir('generated/webAssets'))
+}
+tasks.named('preBuild').configure { dependsOn(syncWeb) }
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
