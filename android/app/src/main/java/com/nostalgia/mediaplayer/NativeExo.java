@@ -49,6 +49,7 @@ final class NativeExo {
     private PlayerView video;
     private TvMaskLayout viewport;
     private ScrollView optionsPanel;
+    private PlaybackChrome chrome;
     private boolean picking, resumeAfterPick, active;
     private final Runnable ticker=new Runnable(){
         public void run(){
@@ -76,10 +77,7 @@ final class NativeExo {
                         case "rect":rect(d);break;
                         case "options":showOptions(d);break;
                         case "dismissOptions":dismissOptions();break;
-                        case "toggle":
-                            if(player.getPlaybackState()==Player.STATE_ENDED){player.seekTo(0);player.play();}
-                            else if(player.getPlayWhenReady())player.pause();else player.play();
-                            break;
+                        case "toggle":togglePlayback();break;
                         case "seek":
                             if(player.isCurrentMediaItemSeekable()&&player.getDuration()>0)
                                 player.seekTo((long)(player.getDuration()*Math.max(0,Math.min(1,d.optDouble("fraction",0)))));
@@ -143,6 +141,19 @@ final class NativeExo {
             root.addView(viewport,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
             video.setPlayer(current);
             active=true;
+            chrome=new PlaybackChrome(activity,root,new PlaybackChrome.Actions(){
+                @Override public void action(String action){
+                    if(!active||player==null)return;
+                    if("toggle".equals(action))togglePlayback();
+                    else if("rooms".equals(action)||"media".equals(action)||"options".equals(action)||"full".equals(action))
+                        web.evaluateJavascript("window.NostalgiaExoAction && window.NostalgiaExoAction("+JSONObject.quote(action)+")",null);
+                }
+                @Override public void seek(int progress){
+                    if(player!=null&&player.isCurrentMediaItemSeekable()&&player.getDuration()>0)
+                        player.seekTo((long)(player.getDuration()*progress/1000.0));
+                }
+            });
+            chrome.poke();
             current.addListener(new Player.Listener(){
                 @Override public void onPlayerError(PlaybackException error){
                     if(player!=current)return;
@@ -159,6 +170,7 @@ final class NativeExo {
     }
     private void rect(JSONObject d){
         if(viewport==null||video==null)return;
+        if(chrome!=null)chrome.setBlocked(d.optBoolean("menu",false));
         String mode=d.optString("aspect","fit");
         int resize="stretch".equals(mode)?AspectRatioFrameLayout.RESIZE_MODE_FILL:
             "fill".equals(mode)?AspectRatioFrameLayout.RESIZE_MODE_ZOOM:AspectRatioFrameLayout.RESIZE_MODE_FIT;
@@ -183,9 +195,16 @@ final class NativeExo {
         }
         viewport.setAlpha(1f);
     }
+    private void togglePlayback(){
+        if(player==null)return;
+        if(player.getPlaybackState()==Player.STATE_ENDED){player.seekTo(0);player.play();}
+        else if(player.getPlayWhenReady())player.pause();else player.play();
+        sendState();
+    }
+    void onUserInteraction(){if(chrome!=null)chrome.poke();}
     private int dp(float v){return Math.round(v*activity.getResources().getDisplayMetrics().density);}
     private void dismissOptions(){
-        if(optionsPanel!=null){root.removeView(optionsPanel);optionsPanel=null;event("optionsClosed","");}
+        if(optionsPanel!=null){root.removeView(optionsPanel);optionsPanel=null;event("optionsClosed","");if(chrome!=null)chrome.poke();}
     }
     boolean closeOptionsIfOpen(){if(optionsPanel==null)return false;dismissOptions();return true;}
     private void showOptions(JSONObject d){
@@ -199,7 +218,7 @@ final class NativeExo {
         scroll.setElevation(dp(18));
         LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(9),dp(12),dp(12));
         scroll.addView(list,new ScrollView.LayoutParams(-1,-2));
-        TextView title=new TextView(activity);title.setText("Picture settings • V28.3");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
+        TextView title=new TextView(activity);title.setText("Picture settings • V29");title.setTextColor(Color.WHITE);title.setTextSize(18);list.addView(title);
         Button done=new Button(activity);done.setText("Done");done.setAllCaps(false);done.setOnClickListener(v->dismissOptions());list.addView(done,new LinearLayout.LayoutParams(-1,-2));
         addChoice(list,"Video aspect ratio","aspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("aspect","fit"));
         if(!flags.optBoolean("standard"))addChoice(list,"Room aspect ratio","roomAspect",new String[]{"Fit","Fill / crop","Stretch"},new String[]{"fit","fill","stretch"},values.optString("roomAspect","fit"));
@@ -246,6 +265,7 @@ final class NativeExo {
             d.put("state",s==Player.STATE_BUFFERING?"Buffering":s==Player.STATE_ENDED?"Finished":s==Player.STATE_READY?(player.isPlaying()?"Playing":"Paused"):"Opening");
             VideoSize size=player.getVideoSize();d.put("width",size.width);d.put("height",size.height);
             if(player.getVideoFormat()!=null)d.put("codec",player.getVideoFormat().sampleMimeType);
+            if(chrome!=null)chrome.update(Math.max(0,player.getCurrentPosition()),len==C.TIME_UNSET?0:Math.max(0,len),player.getPlayWhenReady()&&s!=Player.STATE_ENDED,player.isCurrentMediaItemSeekable(),size.width,size.height);
             send(d);
         }catch(Exception ignored){}
     }
@@ -257,6 +277,7 @@ final class NativeExo {
     void close(){
         dismissOptions();
         boolean was=active;active=false;handler.removeCallbacks(ticker);
+        if(chrome!=null){chrome.release();chrome=null;}
         if(video!=null){video.setPlayer(null);video=null;}
         if(player!=null){player.release();player=null;}
         if(viewport!=null){root.removeView(viewport);viewport=null;}

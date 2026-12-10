@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.MotionEvent;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.FrameLayout;
@@ -129,6 +131,15 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("(function(){var ids=['settings','mediaPanel','themes'];for(var i=0;i<ids.length;i++){var x=document.getElementById(ids[i]);if(x&&!x.hidden){x.hidden=true;return true;}}return false;})()", result -> {
             if (!"true".equals(result)) super.onBackPressed();
         });
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        boolean handled=super.dispatchTouchEvent(event);
+        if(nativeExo!=null&&(event.getActionMasked()==MotionEvent.ACTION_DOWN||event.getActionMasked()==MotionEvent.ACTION_MOVE||event.getActionMasked()==MotionEvent.ACTION_UP))nativeExo.onUserInteraction();
+        return handled;
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(nativeExo!=null&&event.getAction()==KeyEvent.ACTION_DOWN&&event.getKeyCode()!=KeyEvent.KEYCODE_BACK)nativeExo.onUserInteraction();
+        return super.dispatchKeyEvent(event);
     }
     @Override protected void onPause() { super.onPause(); if (nativeExo != null) nativeExo.pauseForActivity(); if (web != null) web.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }

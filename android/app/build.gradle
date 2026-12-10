@@ -8,8 +8,8 @@ android {
         applicationId 'com.nostalgia.mediaplayer'
         minSdk 23
         targetSdk 34
-        versionCode 32
-        versionName '0.28.3-tv-masks'
+        versionCode 33
+        versionName '0.29-clean-player'
         applicationIdSuffix '.exo282'
     }
     compileOptions {
